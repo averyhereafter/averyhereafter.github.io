@@ -439,7 +439,7 @@
       </div>
 
       <div class="hero-right">
-        <div class="terminal-card" id="terminal-card" aria-label="Developer overview">
+        <div class="terminal-card is-hidden" id="terminal-card" aria-label="Developer overview">
           <div class="terminal-header">
             <div class="terminal-dots"><span></span><span></span><span></span></div>
             <span>avery_way.config.ts</span>
@@ -608,34 +608,17 @@
       offline: "#666670",
     };
 
-    let initialSwapTimer = null;
-    let hasSwappedOnce = false;
+    function setCardMode(mode) {
+      const terminal = document.getElementById("terminal-card");
+      const discord = document.getElementById("discord-card");
+      if (!terminal || !discord) return;
 
-    function setCardMode(mode, delayMs = 0) {
-      if (initialSwapTimer) {
-        clearTimeout(initialSwapTimer);
-        initialSwapTimer = null;
-      }
-
-      const apply = () => {
-        const terminal = document.getElementById("terminal-card");
-        const discord = document.getElementById("discord-card");
-        if (!terminal || !discord) return;
-
-        if (mode === "discord") {
-          terminal.classList.add("is-hidden");
-          discord.classList.remove("is-hidden");
-          hasSwappedOnce = true;
-        } else {
-          discord.classList.add("is-hidden");
-          terminal.classList.remove("is-hidden");
-        }
-      };
-
-      if (delayMs > 0 && !hasSwappedOnce) {
-        initialSwapTimer = setTimeout(apply, delayMs);
+      if (mode === "discord") {
+        terminal.classList.add("is-hidden");
+        discord.classList.remove("is-hidden");
       } else {
-        apply();
+        discord.classList.add("is-hidden");
+        terminal.classList.remove("is-hidden");
       }
     }
 
@@ -766,11 +749,19 @@
         }
 
         renderActivityRows(activeItems);
-        setCardMode("discord", 2000);
+        setCardMode("discord");
       } catch {
         setCardMode("terminal");
       }
     }
+
+    updateDiscord();
+    setInterval(updateDiscord, 30000);
+  </script>
+  <script data-goatcounter="https://averyway.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
 
     updateDiscord();
     setInterval(updateDiscord, 30000);
