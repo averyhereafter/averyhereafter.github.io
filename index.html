@@ -58,7 +58,7 @@
       background-image:
         linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 64px 64px;
+      -size: 64px 64px;
       mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 40%, transparent 100%);
       -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 40%, transparent 100%);
       pointer-events: none;
@@ -207,9 +207,7 @@
       line-height: 1.15;
       padding-bottom: 0.12em;
       margin-bottom: 1rem;
-      background: linear-gradient(180deg, #ffffff 10%, #a1a1aa 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--text)
     }
 
     .hero-sub {
