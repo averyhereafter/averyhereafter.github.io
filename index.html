@@ -608,7 +608,15 @@
       offline: "#666670",
     };
 
+    let initialSwapTimer = null;
+    let hasSwappedOnce = false;
+
     function setCardMode(mode, delayMs = 0) {
+      if (initialSwapTimer) {
+        clearTimeout(initialSwapTimer);
+        initialSwapTimer = null;
+      }
+
       const apply = () => {
         const terminal = document.getElementById("terminal-card");
         const discord = document.getElementById("discord-card");
@@ -617,14 +625,15 @@
         if (mode === "discord") {
           terminal.classList.add("is-hidden");
           discord.classList.remove("is-hidden");
+          hasSwappedOnce = true;
         } else {
           discord.classList.add("is-hidden");
           terminal.classList.remove("is-hidden");
         }
       };
 
-      if (delayMs > 0) {
-        setTimeout(apply, delayMs);
+      if (delayMs > 0 && !hasSwappedOnce) {
+        initialSwapTimer = setTimeout(apply, delayMs);
       } else {
         apply();
       }
@@ -690,8 +699,6 @@
       }
     }
 
-    let hasInitialSwapRun = false;
-
     async function updateDiscord() {
       try {
         const res = await fetch(`https://api.lanyard.rest/v1/users/${USER_ID}`);
@@ -732,8 +739,9 @@
         }
 
         const activeItems = [];
+        const isActiveStatus = status !== "offline" && status !== "idle";
 
-        if (status !== "offline" && data.listening_to_spotify && data.spotify) {
+        if (isActiveStatus && data.listening_to_spotify && data.spotify) {
           activeItems.push({
             label: "Listening on Spotify",
             title: data.spotify.song,
@@ -743,7 +751,7 @@
         }
 
         const vscode = activities.find(isVsCodeActivity);
-        if (status !== "offline" && vscode) {
+        if (isActiveStatus && vscode) {
           activeItems.push({
             label: vscode.name || "VS Code",
             title: vscode.details || "Editing code",
@@ -758,13 +766,7 @@
         }
 
         renderActivityRows(activeItems);
-
-        if (!hasInitialSwapRun) {
-          hasInitialSwapRun = true;
-          setCardMode("discord", 2000);
-        } else {
-          setCardMode("discord");
-        }
+        setCardMode("discord", 2000);
       } catch {
         setCardMode("terminal");
       }
