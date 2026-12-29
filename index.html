@@ -588,70 +588,127 @@
 
   <script>
     const USER_ID = "1580015677652336783";
-    const statusColors = { online: "#22c55e", idle: "#eab308", dnd: "#ef4444", offline: "#666670" };
+
+    const statusColors = {
+      online: "#22c55e",
+      idle: "#eab308",
+      dnd: "#ef4444",
+      offline: "#666670",
+    };
+
+    function setCardMode(mode, delayMs = 0) {
+      const apply = () => {
+        const terminal = document.getElementById("terminal-card");
+        const discord = document.getElementById("discord-card");
+        if (!terminal || !discord) return;
+
+        if (mode === "discord") {
+          terminal.classList.add("is-hidden");
+          discord.classList.remove("is-hidden");
+        } else {
+          discord.classList.add("is-hidden");
+          terminal.classList.remove("is-hidden");
+        }
+      };
+
+      if (delayMs > 0) {
+        setTimeout(apply, delayMs);
+      } else {
+        apply();
+      }
+    }
+
+    function isVsCodeActivity(activity) {
+      if (!activity || activity.type !== 0) return false;
+      const name = (activity.name || "").toLowerCase();
+      return name.includes("code") || name.includes("visual studio");
+    }
+
+    let hasInitialSwapRun = false;
 
     async function updateDiscord() {
       try {
         const res = await fetch(`https://api.lanyard.rest/v1/users/${USER_ID}`);
         const { data } = await res.json();
-        if (!data) return;
+        if (!data) {
+          setCardMode("terminal");
+          return;
+        }
 
-        const user = data.discord_user;
+        const user = data.discord_user || {};
         const status = data.discord_status || "offline";
         const color = statusColors[status] || statusColors.offline;
 
+        // Update status dot & pill
         const dot = document.getElementById("discord-dot");
         const badge = document.getElementById("discord-badge");
         const pillText = document.getElementById("discord-pill-text");
-        dot.style.background = color;
-        dot.style.boxShadow = status === "offline" ? "none" : `0 0 10px ${color}`;
-        badge.style.background = color;
+        if (dot) {
+          dot.style.background = color;
+          dot.style.boxShadow = status === "offline" ? "none" : `0 0 10px ${color}`;
+        }
+        if (badge) badge.style.background = color;
 
-        const custom = (data.activities || []).find((a) => a.type === 4);
-        pillText.textContent = custom?.state ? `${status.toUpperCase()} · ${custom.state.toUpperCase()}` : status.toUpperCase();
-
-        document.getElementById("discord-name").textContent = user.display_name || user.username;
-        document.getElementById("discord-handle").textContent = `@${user.username}`;
-        if (user.avatar) {
-          document.getElementById("discord-avatar").src = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`;
+        const activities = data.activities || [];
+        const custom = activities.find((a) => a.type === 4);
+        if (pillText) {
+          pillText.textContent = custom?.state
+            ? `${status.toUpperCase()} · ${custom.state.toUpperCase()}`
+            : status.toUpperCase();
         }
 
+        // User info & avatar
+        const nameEl = document.getElementById("discord-name");
+        const handleEl = document.getElementById("discord-handle");
+        const avatarEl = document.getElementById("discord-avatar");
+        if (nameEl) nameEl.textContent = user.display_name || user.username || "avery_way";
+        if (handleEl) handleEl.textContent = user.username ? `@${user.username}` : "@avery_way";
+        if (avatarEl && user.id && user.avatar) {
+          avatarEl.src = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`;
+        }
+
+        // Priority: Spotify > VS Code (ignore other type 0 activities & custom status)
+        const vscode = activities.find(isVsCodeActivity);
         const art = document.getElementById("discord-art");
         const label = document.getElementById("discord-act-label");
         const title = document.getElementById("discord-act-title");
         const sub = document.getElementById("discord-act-sub");
-        const activity = (data.activities || []).find((a) => a.type === 0);
 
-        if (data.spotify) {
-          label.textContent = "Listening on Spotify";
-          title.textContent = data.spotify.song;
-          sub.textContent = data.spotify.artist;
-          art.src = data.spotify.album_art_url;
-          art.style.display = "block";
-        } else if (activity) {
-          label.textContent = activity.name;
-          title.textContent = activity.details || activity.name;
-          sub.textContent = activity.state || "Active now";
-          art.style.display = "none";
+        let hasActivePresence = false;
+
+        if (status !== "offline" && data.listening_to_spotify && data.spotify) {
+          hasActivePresence = true;
+          if (label) label.textContent = "Listening on Spotify";
+          if (title) title.textContent = data.spotify.song;
+          if (sub) sub.textContent = data.spotify.artist;
+          if (art && data.spotify.album_art_url) {
+            art.src = data.spotify.album_art_url;
+            art.style.display = "block";
+          }
+        } else if (status !== "offline" && vscode) {
+          hasActivePresence = true;
+          if (label) label.textContent = vscode.name || "VS Code";
+          if (title) title.textContent = vscode.details || "Editing code";
+          if (sub) sub.textContent = vscode.state || "Active in workspace";
+          if (art) art.style.display = "none";
+        }
+
+        if (!hasActivePresence) {
+          setCardMode("terminal");
+        } else if (!hasInitialSwapRun) {
+          hasInitialSwapRun = true;
+          setCardMode("discord", 2000);
         } else {
-          label.textContent = "Discord";
-          title.textContent = custom?.state || status.toUpperCase();
-          sub.textContent = `Currently ${status}`;
-          art.style.display = "none";
+          setCardMode("discord");
         }
       } catch {
-        document.getElementById("discord-act-title").textContent = "Offline";
-        document.getElementById("discord-act-sub").textContent = "Unable to reach Lanyard";
+        setCardMode("terminal");
       }
     }
 
     updateDiscord();
     setInterval(updateDiscord, 30000);
-
-    setTimeout(() => {
-      document.getElementById("terminal-card")?.classList.add("is-hidden");
-      document.getElementById("discord-card")?.classList.remove("is-hidden");
-    }, 2000);
   </script>
 </body>
 </html>
+
