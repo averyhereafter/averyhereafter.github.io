@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Avery_way — Systems & Mobile Engineering</title>
+  <title>avery_way — Systems & Mobile Engineering</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -58,7 +58,7 @@
       background-image:
         linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      -size: 64px 64px;
+      background-size: 64px 64px;
       mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 40%, transparent 100%);
       -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 40%, transparent 100%);
       pointer-events: none;
@@ -198,6 +198,7 @@
       border-radius: 50%;
       background: var(--green);
       box-shadow: 0 0 10px var(--green);
+      flex-shrink: 0;
     }
 
     h1 {
@@ -207,7 +208,7 @@
       line-height: 1.15;
       padding-bottom: 0.12em;
       margin-bottom: 1rem;
-      color: var(--text)
+      color: var(--text);
     }
 
     .hero-sub {
@@ -309,7 +310,7 @@
 
     .metrics {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       border: 1px solid var(--border);
       border-radius: 12px;
       background: var(--bg-elevated);
@@ -412,6 +413,7 @@
       display: grid;
       place-items: center;
       color: var(--text);
+      flex-shrink: 0;
     }
 
     .project-badge {
@@ -505,7 +507,7 @@
     /* Connect Grid */
     .connect-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 1rem;
     }
 
@@ -634,9 +636,9 @@
   <main class="container">
     <header class="hero">
       <div>
-        <div class="status-pill">
-          <span class="pulse-dot"></span>
-          <span>WORKING</span>
+        <div class="status-pill" id="discord-status">
+          <span class="pulse-dot" id="discord-dot"></span>
+          <span id="discord-text">Discord · loading...</span>
         </div>
         <h1>avery_way</h1>
         <p class="hero-sub">
@@ -798,7 +800,7 @@
             </div>
             <div class="social-text">
               <strong>Discord</strong>
-              <span>Invite ink will be added soon</span>
+              <span>Invite link will be added soon</span>
             </div>
           </div>
           <span class="arrow">↗</span>
@@ -807,51 +809,57 @@
     </section>
 
     <footer>
-      <span>© 2026 Avery_way</span>
+      <span>© 2026 avery_way</span>
       <span>Hosted on GitHub Pages</span>
     </footer>
   </main>
+
   <script>
-  const USER_ID = "1580015677652336783";
+    const USER_ID = "1580015677652336783";
 
-  const statusColors = {
-    online: "#22c55e",
-    idle: "#eab308",
-    dnd: "#ef4444",
-    offline: "#666670",
-  };
+    const statusColors = {
+      online: "#22c55e",
+      idle: "#eab308",
+      dnd: "#ef4444",
+      offline: "#666670",
+    };
 
-  async function updateDiscord() {
-    try {
-      const res = await fetch(`https://api.lanyard.rest/v1/users/${USER_ID}`);
-      const { data } = await res.json();
-      if (!data) return;
-
+    async function updateDiscord() {
       const dot = document.getElementById("discord-dot");
       const text = document.getElementById("discord-text");
-      const status = data.discord_status || "offline";
 
-      dot.style.background = statusColors[status];
-      dot.style.boxShadow = status === "offline" ? "none" : `0 0 10px ${statusColors[status]}`;
+      try {
+        const res = await fetch(`https://api.lanyard.rest/v1/users/${USER_ID}`);
+        const { data } = await res.json();
+        if (!data) return;
 
-      if (data.spotify) {
-        text.textContent = `Listening to ${data.spotify.song} — ${data.spotify.artist}`;
-      } else {
-        const activity = data.activities.find((a) => a.type === 0);
-        if (activity) {
-          text.textContent = `Playing ${activity.name}`;
+        const status = data.discord_status || "offline";
+        const color = statusColors[status] || statusColors.offline;
+
+        dot.style.background = color;
+        dot.style.boxShadow = status === "offline" ? "none" : `0 0 10px ${color}`;
+
+        const activity = (data.activities || []).find((a) => a.type === 0);
+        const custom = (data.activities || []).find((a) => a.type === 4);
+
+        if (data.spotify) {
+          text.textContent = `Listening to ${data.spotify.song} — ${data.spotify.artist}`;
+        } else if (activity) {
+          text.textContent = activity.details
+            ? `${activity.name} · ${activity.details}`
+            : `Playing ${activity.name}`;
+        } else if (custom?.state) {
+          text.textContent = custom.state.toUpperCase();
         } else {
           text.textContent = `Discord · ${status}`;
         }
+      } catch {
+        text.textContent = "Discord · offline";
       }
-    } catch {
-      document.getElementById("discord-text").textContent = "Discord · offline";
     }
-  }
 
-  updateDiscord();
-  setInterval(updateDiscord, 30000);
-</script>
+    updateDiscord();
+    setInterval(updateDiscord, 30000);
+  </script>
 </body>
 </html>
-
