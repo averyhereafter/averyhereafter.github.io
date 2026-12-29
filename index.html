@@ -811,6 +811,47 @@
       <span>Hosted on GitHub Pages</span>
     </footer>
   </main>
+  <script>
+  const USER_ID = "1580015677652336783";
+
+  const statusColors = {
+    online: "#22c55e",
+    idle: "#eab308",
+    dnd: "#ef4444",
+    offline: "#666670",
+  };
+
+  async function updateDiscord() {
+    try {
+      const res = await fetch(`https://api.lanyard.rest/v1/users/${USER_ID}`);
+      const { data } = await res.json();
+      if (!data) return;
+
+      const dot = document.getElementById("discord-dot");
+      const text = document.getElementById("discord-text");
+      const status = data.discord_status || "offline";
+
+      dot.style.background = statusColors[status];
+      dot.style.boxShadow = status === "offline" ? "none" : `0 0 10px ${statusColors[status]}`;
+
+      if (data.spotify) {
+        text.textContent = `Listening to ${data.spotify.song} — ${data.spotify.artist}`;
+      } else {
+        const activity = data.activities.find((a) => a.type === 0);
+        if (activity) {
+          text.textContent = `Playing ${activity.name}`;
+        } else {
+          text.textContent = `Discord · ${status}`;
+        }
+      }
+    } catch {
+      document.getElementById("discord-text").textContent = "Discord · offline";
+    }
+  }
+
+  updateDiscord();
+  setInterval(updateDiscord, 30000);
+</script>
 </body>
 </html>
 
