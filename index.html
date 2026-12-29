@@ -291,6 +291,18 @@
       border: 1px solid var(--border);
       border-radius: 10px;
     }
+    .discord-activities {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .discord-activity-compact {
+      padding: 0.75rem 0.95rem;
+    }
+    .discord-activity-compact .discord-art {
+      width: 38px;
+      height: 38px;
+    }
     .discord-art { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; flex-shrink: 0; display: none; }
     .discord-act-meta { min-width: 0; }
     .discord-act-label { font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 0.2rem; }
@@ -624,6 +636,60 @@
       return name.includes("code") || name.includes("visual studio");
     }
 
+    function renderActivityRows(items) {
+      const container = document.querySelector(".discord-card-body");
+      const existingList = document.getElementById("discord-activities");
+      const singleBox = container?.querySelector(".discord-activity");
+      if (!container || !singleBox) return;
+
+      const list = existingList || document.createElement("div");
+      list.id = "discord-activities";
+      list.className = "discord-activities";
+      list.innerHTML = "";
+
+      const isCompact = items.length > 1;
+
+      items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = isCompact
+          ? "discord-activity discord-activity-compact"
+          : "discord-activity";
+
+        if (item.artUrl) {
+          const img = document.createElement("img");
+          img.className = "discord-art";
+          img.src = item.artUrl;
+          img.alt = "Activity art";
+          img.style.display = "block";
+          row.appendChild(img);
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "discord-act-meta";
+
+        const label = document.createElement("div");
+        label.className = "discord-act-label";
+        label.textContent = item.label;
+
+        const title = document.createElement("div");
+        title.className = "discord-act-title";
+        title.textContent = item.title;
+
+        const sub = document.createElement("div");
+        sub.className = "discord-act-sub";
+        sub.textContent = item.sub;
+
+        meta.append(label, title, sub);
+        row.appendChild(meta);
+        list.appendChild(row);
+      });
+
+      singleBox.style.display = "none";
+      if (!existingList) {
+        container.appendChild(list);
+      }
+    }
+
     let hasInitialSwapRun = false;
 
     async function updateDiscord() {
@@ -639,7 +705,6 @@
         const status = data.discord_status || "offline";
         const color = statusColors[status] || statusColors.offline;
 
-        // Update status dot & pill
         const dot = document.getElementById("discord-dot");
         const badge = document.getElementById("discord-badge");
         const pillText = document.getElementById("discord-pill-text");
@@ -657,7 +722,6 @@
             : status.toUpperCase();
         }
 
-        // User info & avatar
         const nameEl = document.getElementById("discord-name");
         const handleEl = document.getElementById("discord-handle");
         const avatarEl = document.getElementById("discord-avatar");
@@ -667,35 +731,35 @@
           avatarEl.src = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`;
         }
 
-        // Priority: Spotify > VS Code (ignore other type 0 activities & custom status)
-        const vscode = activities.find(isVsCodeActivity);
-        const art = document.getElementById("discord-art");
-        const label = document.getElementById("discord-act-label");
-        const title = document.getElementById("discord-act-title");
-        const sub = document.getElementById("discord-act-sub");
-
-        let hasActivePresence = false;
+        const activeItems = [];
 
         if (status !== "offline" && data.listening_to_spotify && data.spotify) {
-          hasActivePresence = true;
-          if (label) label.textContent = "Listening on Spotify";
-          if (title) title.textContent = data.spotify.song;
-          if (sub) sub.textContent = data.spotify.artist;
-          if (art && data.spotify.album_art_url) {
-            art.src = data.spotify.album_art_url;
-            art.style.display = "block";
-          }
-        } else if (status !== "offline" && vscode) {
-          hasActivePresence = true;
-          if (label) label.textContent = vscode.name || "VS Code";
-          if (title) title.textContent = vscode.details || "Editing code";
-          if (sub) sub.textContent = vscode.state || "Active in workspace";
-          if (art) art.style.display = "none";
+          activeItems.push({
+            label: "Listening on Spotify",
+            title: data.spotify.song,
+            sub: data.spotify.artist,
+            artUrl: data.spotify.album_art_url || "",
+          });
         }
 
-        if (!hasActivePresence) {
+        const vscode = activities.find(isVsCodeActivity);
+        if (status !== "offline" && vscode) {
+          activeItems.push({
+            label: vscode.name || "VS Code",
+            title: vscode.details || "Editing code",
+            sub: vscode.state || "Active in workspace",
+            artUrl: "",
+          });
+        }
+
+        if (activeItems.length === 0) {
           setCardMode("terminal");
-        } else if (!hasInitialSwapRun) {
+          return;
+        }
+
+        renderActivityRows(activeItems);
+
+        if (!hasInitialSwapRun) {
           hasInitialSwapRun = true;
           setCardMode("discord", 2000);
         } else {
@@ -711,4 +775,3 @@
   </script>
 </body>
 </html>
-
